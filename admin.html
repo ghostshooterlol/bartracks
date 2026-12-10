@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bartracks – Übersicht</title>
+<link rel="icon" href="favicon-32.png">
+<style>
+:root{--bg:#eef6fd;--card:#fff;--soft:#e3f0fb;--sky:#9fd0f4;--skyd:#3b93d6;--ink:#1b2440;--mut:#5c6683;--line:#d5e5f3;--pink:#e50067;--ok:#1d8a4e;--warn:#b46a00;--bad:#c4152f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;min-height:34px}
+button:hover{border-color:var(--skyd)}
+button.go{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.del{color:var(--bad);border-color:#f0c4cb}
+input,select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;min-height:36px}
+a{color:var(--skyd)}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+header img{height:34px;width:auto}
+header h1{margin:0;font-size:18px;font-style:italic;letter-spacing:.2px}
+.sp{flex:1}
+.live{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:#aab4cc}.dot.on{background:var(--ok)}
+nav{display:flex;gap:4px;padding:10px 16px 0;overflow-x:auto;max-width:1200px;margin:0 auto}
+nav button{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 12px;font-weight:600;color:var(--mut);white-space:nowrap}
+nav button[aria-selected=true]{color:var(--pink);border-bottom-color:var(--pink)}
+nav .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;text-align:center;margin-left:4px}
+main{max-width:1200px;margin:0 auto;padding:14px 16px 60px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font-size:28px;line-height:1.1;font-style:italic;font-weight:800}
+.tile span{color:var(--mut);font-size:13px}
+.tile.bad b{color:var(--bad)}.tile.ok b{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:hidden}
+.card h2{margin:0 0 8px;font-size:15px}
+.card .cap{color:var(--mut);font-size:12px;margin-top:6px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:6px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.bars i{display:block;width:100%;background:var(--skyd);border-radius:4px 4px 0 0;min-height:2px}
+.bars i.z{background:var(--line)}
+.bars small{font-size:10px;color:var(--mut);margin-top:3px;white-space:nowrap}
+.bars em{font-size:11px;font-style:normal;margin-bottom:2px}
+.hb{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.hb u{display:block;height:10px;background:var(--sky);border-radius:0 5px 5px 0;text-decoration:none;min-width:2px}
+.hb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--card)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.tag.js,.tag.native{background:#fde3e8;color:var(--bad)}.tag.karte{background:#fff0d6;color:var(--warn)}.tag.fehler{background:#efe6ff;color:#5b3bb0}
+.msg{word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.mut{color:var(--mut)}.small{font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.alert{border-radius:12px;padding:10px 14px;margin:0 0 12px;border:1px solid}
+.alert.bad{background:#fdecef;border-color:#f0c4cb;color:#8e1022}.alert.ok{background:#e7f6ee;border-color:#bfe3cd;color:#145c34}.alert.warn{background:#fff6e3;border-color:#f1d9a3;color:#7a4a00}
+.stars{color:#e5a100;letter-spacing:1px;white-space:nowrap}
+.login{max-width:360px;margin:12vh auto 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:grid;gap:10px}
+.login img{width:96px;margin:0 auto}
+.login h1{margin:0;text-align:center;font-size:20px}
+.err{color:var(--bad);min-height:1.2em;font-size:13px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.links a{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.links a b{display:block;color:var(--skyd)}.links a span{font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+@media(max-width:600px){main{padding:10px 10px 60px}.tile b{font-size:24px}}
+</style>
+</head>
+<body>
+<section id="loginView" class="login" hidden>
+  <img src="logo.png" alt="Bartracks">
+  <h1>Übersicht</h1>
+  <p class="mut small" style="margin:0;text-align:center">Nur für den Betreiber. Melde dich mit dem Konto an, das du auch in der App benutzt.</p>
+  <input id="mail" type="email" placeholder="E-Mail" autocomplete="username">
+  <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password">
+  <div class="err" id="lerr"></div>
+  <button class="go" id="loginBtn">Anmelden</button>
+</section>
+
+<section id="noAccess" class="login" style="max-width:480px" hidden>
+  <h1>Noch kein Zugriff</h1>
+  <p style="margin:0">Du bist angemeldet als <b id="whoami"></b>, aber die Datenbank lässt dich noch nicht lesen.</p>
+  <p class="mut small" style="margin:0">Das passiert, wenn (1) die E-Mail noch nicht bestätigt ist oder (2) die neuen Datenbank-Regeln noch nicht eingetragen sind.</p>
+  <button class="go" id="verifyBtn">Bestätigungs-Mail schicken</button>
+  <button id="recheckBtn">Ich habe bestätigt – neu prüfen</button>
+  <div class="err" id="verr"></div>
+  <button id="out2">Abmelden</button>
+</section>
+
+<div id="appView" hidden>
+<header>
+  <img src="logo.png" alt="">
+  <h1>Übersicht</h1>
+  <span class="live"><span class="dot" id="dot"></span><span id="liveTxt">verbinde …</span></span>
+  <span class="sp"></span>
+  <button id="out">Abmelden</button>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main id="main"></main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(() => {
+const CFG = { apiKey: 'AIzaSyAUHw5WaFtVQTZ1k34m88fHjPYqcaxgwvU', authDomain: 'bartracks-ede5f.firebaseapp.com', projectId: 'bartracks-ede5f', appId: '1:297762083009:web:a5ef94382ef1ed58434440' };
+firebase.initializeApp(CFG);
+const auth = firebase.auth(), db = firebase.firestore();
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DAY = 864e5;
+const D = { errors: [], runs: [], routes: [], players: {}, activity: {}, feedback: [] };
+let TAB = 'uebersicht', unsub = [], got = {}, FILTER = { done: false, q: '' };
+
+/* ---------- Hilfen ---------- */
+const startOfDay = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const fmtDT = (ms) => ms ? new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–';
+const ago = (ms) => { if (!ms) return '–'; const s = (Date.now() - ms) / 1000; if (s < 90) return 'gerade eben'; if (s < 3600) return Math.round(s / 60) + ' Min.'; if (s < 86400) return Math.round(s / 3600) + ' Std.'; return Math.round(s / 86400) + ' Tg.'; };
+const nick = (id) => (D.players[id] && D.players[id].nick) || '(unbekannt)';
+const num = (n) => Number(n || 0).toLocaleString('de-DE');
+const by = (a, f) => { const m = {}; a.forEach((x) => { const k = f(x); m[k] = (m[k] || 0) + 1; }); return m; };
+
+/* ---------- Anmeldung ---------- */
+auth.onAuthStateChanged((u) => {
+  stop();
+  if (!u) { show('login'); return; }
+  $('#whoami').textContent = u.email || u.uid;
+  start();
+});
+function show(w) { $('#loginView').hidden = w !== 'login'; $('#noAccess').hidden = w !== 'noaccess'; $('#appView').hidden = w !== 'app'; }
+$('#loginBtn').onclick = async () => {
+  $('#lerr').textContent = '';
+  try { await auth.signInWithEmailAndPassword($('#mail').value.trim(), $('#pw').value); }
+  catch (e) { $('#lerr').textContent = /invalid|wrong|user-not-found/.test(e.code || '') ? 'E-Mail oder Passwort stimmt nicht.' : 'Anmeldung nicht möglich (' + (e.code || e.message) + ').'; }
+};
+$('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#loginBtn').click(); });
+$('#out').onclick = $('#out2').onclick = () => auth.signOut();
+$('#verifyBtn').onclick = async () => {
+  try { await auth.currentUser.sendEmailVerification({ url: location.href.split('#')[0] }); $('#verr').textContent = 'Mail ist unterwegs. Link anklicken, dann hier „neu prüfen“.'; }
+  catch (e) { $('#verr').textContent = 'Konnte keine Mail senden (' + (e.code || e.message) + ').'; }
+};
+$('#recheckBtn').onclick = async () => { try { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } catch (e) { /* egal */ } stop(); start(); };
+
+/* ---------- Live-Daten ---------- */
+function stop() { unsub.forEach((u) => { try { u(); } catch (e) { /* egal */ } }); unsub = []; got = {}; }
+function start() {
+  const bad = (e) => { if (/permission/.test(e.code || '')) { stop(); show('noaccess'); } else { $('#liveTxt').textContent = 'Fehler: ' + (e.code || e.message); $('#dot').classList.remove('on'); } };
+  const ok = (k) => { got[k] = true; $('#dot').classList.add('on'); $('#liveTxt').textContent = 'live · ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); show('app'); draw(); };
+  const L = (k, q, f) => unsub.push(q.onSnapshot((s) => { f(s); ok(k); }, bad));
+  L('errors', db.collection('errors').orderBy('ts', 'desc').limit(500), (s) => { D.errors = s.docs.map((d) => ({ id: d.id, ...d.data() })); });
+  L('activity', db.collection('activity'), (s) => { D.activity = {}; s.docs.forEach((d) => { D.activity[d.id] = d.data(); }); });
+  L('players', db.collection('players'), (s) => { D.players = {}; s.docs.forEach((d) => { D.players[d.id] = d.data(); }); });
+  L('routes', db.collection('routes'), (s) => { D.routes = s.docs.map((d) => ({ id: d.id, ...d.data() })); });
+  L('runs', db.collection('runs').orderBy('ts', 'desc').limit(1000), (s) => { D.runs = s.docs.map((d) => ({ id: d.id, ...d.data() })); });
+  L('feedback', db.collection('feedback').orderBy('ts', 'desc').limit(200), (s) => { D.feedback = s.docs.map((d) => ({ id: d.id, ...d.data() })); });
+}
+
+/* ---------- Auswertung ---------- */
+function groups() {
+  const g = {};
+  D.errors.forEach((e) => {
+    const k = e.kind + '|' + e.msg; const x = g[k] || (g[k] = { kind: e.kind, msg: e.msg, where: e.where, items: [], users: new Set(), vers: new Set(), last: 0, open: 0 });
+    x.items.push(e); x.users.add(e.uid); x.vers.add(e.ver); x.last = Math.max(x.last, e.ts || 0); if (!e.done) x.open++;
+  });
+  return Object.values(g).sort((a, b) => b.last - a.last);
+}
+function stats() {
+  const now = Date.now(), today = startOfDay(now);
+  const act = Object.values(D.activity);
+  const pts = D.runs.reduce((a, r) => a + (r.points || 0), 0), dr = D.runs.reduce((a, r) => a + (r.drinks || 0), 0), km = D.runs.reduce((a, r) => a + (r.km || 0), 0);
+  const stars = D.feedback.filter((f) => f.stars > 0);
+  return {
+    players: Object.keys(D.players).length,
+    today: act.filter((a) => a.seen >= today).length,
+    week: act.filter((a) => a.seen >= now - 7 * DAY).length,
+    routes: D.routes.length, runs: D.runs.length, pts, dr, km,
+    avg: stars.length ? stars.reduce((a, f) => a + f.stars, 0) / stars.length : 0, nStars: stars.length,
+    err24: D.errors.filter((e) => !e.done && e.ts >= now - DAY).length,
+    errOpen: D.errors.filter((e) => !e.done).length,
+    err1h: D.errors.filter((e) => !e.done && e.ts >= now - 3600e3).length,
+    mapErr: D.errors.filter((e) => !e.done && e.kind === 'karte' && e.ts >= now - 3 * DAY).length
+  };
+}
+function perDay(items, tsf, days) {
+  const today = startOfDay(Date.now()), out = [];
+  for (let i = days - 1; i >= 0; i--) out.push({ t: today - i * DAY, n: 0 });
+  items.forEach((x) => { const t = startOfDay(tsf(x)); const o = out.find((d) => d.t === t); if (o) o.n++; });
+  return out;
+}
+function barsHtml(data) {
+  const max = Math.max(1, ...data.map((d) => d.n));
+  return '<div class="bars" role="img" aria-label="Säulendiagramm">' + data.map((d, i) => {
+    const lab = new Date(d.t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+    return `<div title="${esc(lab)}: ${d.n}"><em>${d.n || ''}</em><i class="${d.n ? '' : 'z'}" style="height:${Math.round(d.n / max * 78)}px"></i><small>${data.length > 10 && i % 2 ? '' : esc(lab.replace(/\.\d+$/, '.'))}</small></div>`;
+  }).join('') + '</div>';
+}
+function hbars(map, top = 6) {
+  const e = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, top), max = Math.max(1, ...e.map((x) => x[1]));
+  return e.length ? e.map(([k, v]) => `<div class="hb"><span title="${esc(k)}">${esc(k)}</span><span><u style="width:${Math.round(v / max * 100)}%"></u></span><span class="mut">${v}</span></div>`).join('') : '<p class="mut small">Noch keine Daten.</p>';
+}
+
+/* ---------- Ansichten ---------- */
+const TABS = [['uebersicht', 'Übersicht'], ['fehler', 'Fehler'], ['nutzer', 'Nutzer'], ['routen', 'Routen'], ['touren', 'Touren'], ['feedback', 'Feedback'], ['links', 'Links']];
+function draw() {
+  const st = stats();
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === TAB}" data-tab="${k}">${l}${k === 'fehler' && st.errOpen ? `<span class="badge">${st.errOpen}</span>` : ''}</button>`).join('');
+  const a = $('#main'), keep = document.activeElement && document.activeElement.id === 'q' ? [document.activeElement.selectionStart] : null;
+  a.innerHTML = { uebersicht: vOver, fehler: vErr, nutzer: vUsers, routen: vRoutes, touren: vRuns, feedback: vFb, links: vLinks }[TAB](st);
+  if (keep) { const q = $('#q'); if (q) { q.focus(); q.setSelectionRange(keep[0], keep[0]); } }
+}
+function vOver(st) {
+  const warn = [];
+  if (st.err1h) warn.push(`<div class="alert bad"><b>${st.err1h} neue Fehlermeldung${st.err1h > 1 ? 'en' : ''} in der letzten Stunde.</b> Schau im Reiter „Fehler“ nach.</div>`);
+  if (st.mapErr) warn.push(`<div class="alert warn"><b>Kartenproblem gemeldet</b> (${st.mapErr}× in 3 Tagen). Prüfe den Karten-Schlüssel und das Guthaben bei Google.</div>`);
+  if (!warn.length) warn.push('<div class="alert ok">Alles ruhig: keine neuen Fehler in der letzten Stunde.</div>');
+  const vers = {}, langs = {}, oss = {};
+  Object.values(D.activity).forEach((x) => { vers[x.ver || '?'] = (vers[x.ver || '?'] || 0) + 1; langs[x.lang || '?'] = (langs[x.lang || '?'] || 0) + 1; oss[x.os || '?'] = (oss[x.os || '?'] || 0) + 1; });
+  const joined = Object.values(D.activity).filter((x) => x.joined);
+  const top = {}; D.runs.forEach((r) => { top[r.uid] = (top[r.uid] || 0) + (r.points || 0); });
+  const topT = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([u, p]) => [nick(u), p]);
+  const topR = {}; D.runs.forEach((r) => { const rt = D.routes.find((x) => x.id === r.rid); if (rt) topR[rt.name] = (topR[rt.name] || 0) + 1; });
+  return warn.join('') + `<div class="tiles">
+    <div class="tile"><b>${num(st.players)}</b><span>Spieler</span></div>
+    <div class="tile"><b>${num(st.today)}</b><span>heute aktiv</span></div>
+    <div class="tile"><b>${num(st.week)}</b><span>in 7 Tagen aktiv</span></div>
+    <div class="tile"><b>${num(st.routes)}</b><span>Routen</span></div>
+    <div class="tile"><b>${num(st.runs)}</b><span>Touren</span></div>
+    <div class="tile"><b>${num(st.pts)}</b><span>Punkte gesamt</span></div>
+    <div class="tile"><b>${num(st.dr)}</b><span>Drinks gesamt</span></div>
+    <div class="tile"><b>${num(Math.round(st.km * 10) / 10)}</b><span>km gelaufen</span></div>
+    <div class="tile"><b>${st.nStars ? st.avg.toFixed(1).replace('.', ',') + ' ★' : '–'}</b><span>Ø Bewertung (${st.nStars})</span></div>
+    <div class="tile ${st.err24 ? 'bad' : 'ok'}"><b>${num(st.err24)}</b><span>offene Fehler (24 Std.)</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Touren pro Tag (14 Tage)</h2>${barsHtml(perDay(D.runs, (r) => r.ts, 14))}</div>
+    <div class="card"><h2>Neue Spieler pro Tag (14 Tage)</h2>${barsHtml(perDay(joined, (x) => x.joined, 14))}<div class="cap">Gezählt ab Einführung dieser Übersicht.</div></div>
+    <div class="card"><h2>App-Versionen</h2>${hbars(vers)}</div>
+    <div class="card"><h2>Systeme und Sprachen</h2>${hbars(oss, 3)}<div style="height:8px"></div>${hbars(langs, 8)}</div>
+    <div class="card"><h2>Punkte-Spitze</h2>${hbars(Object.fromEntries(topT), 5)}</div>
+    <div class="card"><h2>Beliebteste Routen</h2>${hbars(topR, 5)}</div>
+  </div>`;
+}
+function vErr() {
+  const gs = groups().filter((g) => FILTER.done ? true : g.open > 0);
+  const rows = gs.map((g, i) => {
+    const sample = g.items[0];
+    return `<tr><td><span class="tag ${esc(g.kind)}">${esc(g.kind)}</span></td><td class="msg">${esc(g.msg)}<div class="mut small">${esc(g.where || '')}</div></td>
+      <td class="n"><b>${g.items.length}</b></td><td class="n">${g.users.size}</td><td class="small">${esc([...g.vers].join(', '))}<br>${esc(sample.os || '')} · ${esc(sample.lang || '')}</td>
+      <td class="small" title="${esc(fmtDT(g.last))}">vor ${esc(ago(g.last))}</td>
+      <td class="n">${g.open ? `<button data-done="${i}">Erledigt</button>` : '<span class="mut small">erledigt</span>'} <button class="del" data-delg="${i}" title="Löschen">✕</button></td></tr>`;
+  }).join('');
+  window.__gs = gs;
+  return `<div class="row"><label><input type="checkbox" id="showDone" ${FILTER.done ? 'checked' : ''}> auch erledigte zeigen</label><span class="sp"></span><span class="mut small">${gs.length} verschiedene Meldungen · gleiche Meldungen sind zusammengefasst</span></div>
+  <div class="card scroll">${rows ? `<table><thead><tr><th>Art</th><th>Meldung</th><th class="n">Anzahl</th><th class="n">Spieler</th><th>Version</th><th>Zuletzt</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="mut" style="margin:6px">Keine offenen Fehler. 🎉</p>'}</div>
+  <p class="mut small">Arten: <b>js</b> = Fehler in der App-Seite · <b>karte</b> = Google-Karte/Orte · <b>fehler</b> = Datenbank/Anmeldung · <b>native</b> = Handy-Hülle (z. B. Absturz der Anzeige). Echte Abstürze der ganzen App erscheinen hier nicht – dafür bräuchte es Crashlytics oder die Play Console.</p>`;
+}
+function vUsers() {
+  const runsBy = {}, routesBy = {};
+  D.runs.forEach((r) => { const x = runsBy[r.uid] || (runsBy[r.uid] = { n: 0, p: 0 }); x.n++; x.p += r.points || 0; });
+  D.routes.forEach((r) => { routesBy[r.author] = (routesBy[r.author] || 0) + 1; });
+  const ids = [...new Set([...Object.keys(D.players), ...Object.keys(D.activity)])];
+  const q = FILTER.q.toLowerCase();
+  const rows = ids.map((id) => ({ id, nick: nick(id), a: D.activity[id] || {}, r: runsBy[id] || { n: 0, p: 0 }, ro: routesBy[id] || 0 }))
+    .filter((x) => !q || x.nick.toLowerCase().includes(q)).sort((a, b) => (b.a.seen || 0) - (a.a.seen || 0));
+  return `<div class="row"><input id="q" type="search" placeholder="Name suchen" value="${esc(FILTER.q)}"><span class="sp"></span><span class="mut small">${rows.length} von ${ids.length} Spielern</span></div>
+  <div class="card scroll"><table><thead><tr><th>Name</th><th>Zuletzt aktiv</th><th>Dabei seit</th><th>Version</th><th>System</th><th>Spr.</th><th class="n">Touren</th><th class="n">Punkte</th><th class="n">Routen</th><th></th></tr></thead><tbody>${rows.map((x) => `<tr>
+    <td><b>${esc(x.nick)}</b></td><td title="${esc(fmtDT(x.a.seen))}">${x.a.seen ? 'vor ' + esc(ago(x.a.seen)) : '–'}</td><td class="small">${esc(fmtDT(x.a.joined))}</td>
+    <td class="small">${esc(x.a.ver || '–')}</td><td class="small">${esc(x.a.os || '–')}</td><td class="small">${esc(x.a.lang || '–')}</td>
+    <td class="n">${x.r.n}</td><td class="n">${num(x.r.p)}</td><td class="n">${x.ro}</td>
+    <td class="n"><button class="del" data-delp="${esc(x.id)}" title="Namen entfernen (z. B. bei unpassendem Namen)">Name ✕</button></td></tr>`).join('')}</tbody></table></div>
+  <p class="mut small">„Name ✕“ löscht nur den Spielernamen. Die App vergibt dem Spieler beim nächsten Start wieder einen Standardnamen. E-Mail-Adressen siehst du hier nicht – die stehen nur in Firebase → Authentication.</p>`;
+}
+function vRoutes() {
+  const cnt = by(D.runs, (r) => r.rid);
+  const rows = [...D.routes].sort((a, b) => (b.created || 0) - (a.created || 0)).map((r) => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.city || '')}</td><td class="n">${(r.stops || []).length}</td>
+    <td>${esc(nick(r.author))}</td><td class="n">${cnt[r.id] || 0}</td><td class="small">${esc(fmtDT(r.created))}</td>
+    <td class="small">${esc((r.stops || []).map((s) => s.name).join(' → ')).slice(0, 160)}</td><td class="n"><button class="del" data-delr="${esc(r.id)}">Löschen</button></td></tr>`).join('');
+  return `<div class="card scroll"><table><thead><tr><th>Name</th><th>Stadtteil</th><th class="n">Bars</th><th>Von</th><th class="n">Touren</th><th>Erstellt</th><th>Stationen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="mut small">Routen sind für alle Spieler sichtbar. Unpassende Routen kannst du hier entfernen.</p>`;
+}
+function vRuns() {
+  const rows = D.runs.slice(0, 100).map((r) => { const rt = D.routes.find((x) => x.id === r.rid); return `<tr><td class="small">${esc(fmtDT(r.ts))}</td><td>${esc(nick(r.uid))}</td><td>${esc(rt ? rt.name : '(Route gelöscht)')}</td><td class="n"><b>${num(r.points)}</b></td><td class="n">${r.stops || 0}</td><td class="n">${r.drinks || 0}</td><td class="n">${(r.km || 0).toFixed(1).replace('.', ',')}</td><td class="n"><button class="del" data-delt="${esc(r.id)}">✕</button></td></tr>`; }).join('');
+  return `<div class="card scroll"><table><thead><tr><th>Wann</th><th>Spieler</th><th>Route</th><th class="n">Punkte</th><th class="n">Bars</th><th class="n">Drinks</th><th class="n">km</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="mut small">Die letzten 100 Touren.</p>`;
+}
+function vFb() {
+  const dist = {}; D.feedback.forEach((f) => { if (f.stars) dist[f.stars + ' ★'] = (dist[f.stars + ' ★'] || 0) + 1; });
+  const rows = D.feedback.map((f) => `<tr><td class="small">${esc(fmtDT(f.ts))}</td><td class="stars">${'★'.repeat(f.stars || 0)}${'☆'.repeat(5 - (f.stars || 0))}</td><td>${esc(f.text || '')}</td><td class="small">${esc(nick(f.uid))}</td><td class="small">${esc(f.version || '')} · ${esc(f.lang || '')}</td><td class="n"><button class="del" data-delf="${esc(f.id)}">✕</button></td></tr>`).join('');
+  return `<div class="grid2" style="margin:0 0 12px"><div class="card"><h2>Bewertungen</h2>${hbars(dist, 5)}</div></div><div class="card scroll"><table><thead><tr><th>Wann</th><th>Sterne</th><th>Text</th><th>Von</th><th>Version</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function vLinks() {
+  const L = [['Firebase – Nutzer (E-Mails)', 'Wer sich angemeldet hat, Konten sperren.', 'https://console.firebase.google.com/project/bartracks-ede5f/authentication/users'], ['Firebase – Datenbank', 'Alle Daten roh ansehen, Regeln.', 'https://console.firebase.google.com/project/bartracks-ede5f/firestore'],
+    ['Google Maps – Nutzung & Kosten', 'Wie viele Kartenabrufe, Guthaben.', 'https://console.cloud.google.com/google/maps-apis/metrics?project=winter-dienst'], ['Google Cloud – Guthaben', 'Restguthaben der Testphase.', 'https://console.cloud.google.com/billing'],
+    ['Google Play Console', 'Veröffentlichung, Abstürze, Bewertungen.', 'https://play.google.com/console'], ['App Store Connect', 'iPhone: TestFlight, Veröffentlichung.', 'https://appstoreconnect.apple.com'],
+    ['AdMob', 'Werbeeinnahmen.', 'https://apps.admob.com'], ['GitHub – App-Bauten', 'Ob der letzte Android-Bau geklappt hat.', 'https://github.com/ghostshooterlol/bartracks-app/actions'],
+    ['Datenschutzerklärung', 'Öffentliche Seite.', 'datenschutz.html']];
+  return `<div class="links">${L.map(([t, d, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`;
+}
+
+/* ---------- Bedienung ---------- */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { TAB = b.dataset.tab; draw(); window.scrollTo(0, 0); return; }
+  try {
+    if (b.dataset.done != null) { const g = window.__gs[+b.dataset.done]; const bt = db.batch(); g.items.filter((x) => !x.done).forEach((x) => bt.update(db.collection('errors').doc(x.id), { done: true })); await bt.commit(); }
+    else if (b.dataset.delg != null) { const g = window.__gs[+b.dataset.delg]; if (!confirm(g.items.length + ' Meldung(en) endgültig löschen?')) return; const bt = db.batch(); g.items.forEach((x) => bt.delete(db.collection('errors').doc(x.id))); await bt.commit(); }
+    else if (b.dataset.delr) { if (confirm('Diese Route endgültig löschen? Bereits eingetragene Touren bleiben bestehen.')) await db.collection('routes').doc(b.dataset.delr).delete(); }
+    else if (b.dataset.delt) { if (confirm('Diese Tour endgültig löschen?')) await db.collection('runs').doc(b.dataset.delt).delete(); }
+    else if (b.dataset.delf) { if (confirm('Diese Rückmeldung löschen?')) await db.collection('feedback').doc(b.dataset.delf).delete(); }
+    else if (b.dataset.delp) { if (confirm('Den Spielernamen entfernen?')) await db.collection('players').doc(b.dataset.delp).delete(); }
+  } catch (ex) { alert('Hat nicht geklappt: ' + (ex.code || ex.message)); }
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'showDone') { FILTER.done = e.target.checked; draw(); } });
+document.addEventListener('input', (e) => { if (e.target.id === 'q') { FILTER.q = e.target.value; draw(); } });
+setInterval(() => { if (!$('#appView').hidden && !document.activeElement.matches('input')) draw(); }, 60000);
+})();
+</script>
+</body>
+</html>
