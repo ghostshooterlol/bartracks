@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bartracks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laut, kumpelhaft, Kneipe um Mitternacht
+   IDEA: Lauf-App-Karte, aber nachts zwischen Tresen – Bierdeckel als Karten
+   PICTURE: Nachtkarte mit pink leuchtender Route und nummerierten Bars
+   COLOUR/TYPE: Ochsenblut-Holz, Schaumweiß, Neonpink, Biergold; Anton + Archivo
+   LAYOUT: Karte links groß, Panel rechts mit Tabs; unter 900px gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#f6ecdc,#1b0a09);--panel:light-dark(#fffaf1,#2a110e);--ink:light-dark(#2a120e,#fbeedd);--mut:light-dark(#7a5a50,#c9a99a);--line:light-dark(#e4d2bd,#43211c);--acc:#ff3d7f;--gold:#f2b134;--map:#22100d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);padding:0 14px;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{min-height:44px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;width:100%}
+.mut{color:var(--mut)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px max(4vw,16px);background:#2a0f0c;color:#fbeedd}
+.logo{font-family:Anton,Impact,sans-serif;font-size:34px;letter-spacing:.02em}
+.logo b{color:var(--acc);font-weight:400}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who input{width:200px;background:#3a1814;border-color:#5a2a23;color:#fbeedd}
+.mode{font-size:13px;padding:4px 10px;border-radius:99px;background:#3a1814;white-space:nowrap}
+.mode.live{background:var(--acc);color:#fff}
+</style>
+<header>
+  <div class="logo">BAR<b>TRACKS</b></div>
+  <div class="who">
+    <label for="nick" class="small">Spielername</label>
+    <input id="nick" maxlength="24" placeholder="z. B. Tresen-Tom">
+    <span id="mode" class="mode">Demo · lokal</span>
+  </div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;min-height:calc(100vh - 72px)}
+.fig{position:relative;min-height:420px;background:var(--map)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;left:16px;bottom:16px;right:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;justify-content:space-between;color:#fbeedd;pointer-events:none}
+.cap h2{font-size:clamp(26px,3.4vw,40px);text-wrap:balance;text-shadow:0 2px 12px #000}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:rgba(20,6,5,.75);border:1px solid #5a2a23;border-radius:99px;padding:4px 11px;font-size:13px;white-space:nowrap}
+.side{background:var(--panel);border-left:1.5px solid var(--line);display:flex;flex-direction:column}
+.tabs{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1.5px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-radius:10px 10px 0 0;background:none;color:var(--mut);flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+#panel{padding:18px clamp(14px,2.4vw,28px) 28px;display:grid;gap:16px;align-content:start}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.fig{min-height:56vh}.side{border-left:0;border-top:1.5px solid var(--line)}}
+</style>
+<main class="app">
+  <div class="fig" id="map" aria-label="Karte der Route"><svg id="mapsvg" role="img"></svg>
+    <div class="cap"><h2 id="mapTitle">Lädt …</h2><div class="chips" id="mapChips"></div></div>
+  </div>
+  <section class="side">
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div id="panel"></div>
+  </section>
+</main>
+
+<style>
+.card{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);display:grid;gap:6px;text-align:left;width:100%;min-height:0}
+.card[aria-current=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.list{display:grid;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.sp{justify-content:space-between}
+.big{font-family:Anton,Impact,sans-serif;font-size:52px;line-height:1;color:var(--acc)}
+.stat{display:grid;gap:2px}.stat b{font-size:22px;font-family:Anton,Impact,sans-serif;font-weight:400}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ol.stops{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+ol.stops li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center}
+.num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px}
+.num.on{background:var(--acc);color:#fff}
+.drinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.dr{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:10px;padding:2px 2px 2px 10px;font-size:14px}
+.dr button{min-height:40px;min-width:40px;padding:0;border-radius:8px}
+.dr span b{color:var(--gold)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.me td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.rank{font-family:Anton,Impact,sans-serif;font-size:20px}
+.rules{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.rules summary{font-weight:800;cursor:pointer;min-height:28px}
+.err{color:var(--acc);font-size:14px;min-height:20px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);text-decoration:none;color:inherit;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+
+<script>
+/* ==== EINSTELLUNGEN ====
+   maps:     Google-Maps-API-Schlüssel (Maps JavaScript API), nur für Bartracks angelegt
+             und in der Cloud Console auf die Adresse dieser Seite eingeschränkt.
+   firebase: optional. Ohne Firebase speichert die Seite nur im eigenen Browser.
+             Mit Firebase (Firestore) teilen sich alle Spieler Routen und Rangliste. */
+const CFG={
+  maps:'AIzaSyBcY4c_z0iq6mKKIfcMDl16rXXvSaVJqL4',
+  firebase:{apiKey:'AIzaSyAUHw5WaFtVQTZ1k34m88fHjPYqcaxgwvU',authDomain:'bartracks-ede5f.firebaseapp.com',projectId:'bartracks-ede5f',storageBucket:'bartracks-ede5f.firebasestorage.app',messagingSenderId:'297762083009',appId:'1:297762083009:web:a5ef94382ef1ed58434440'}
+};
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Punkte-Regeln ---------- */
+let GM=null,gObjs=[],gKey='';
+const DR=[{k:'bier',l:'Bier',p:10,a:1},{k:'wein',l:'Wein',p:12,a:1},{k:'long',l:'Longdrink',p:15,a:1},{k:'shot',l:'Shot',p:8,a:1},{k:'af',l:'Alkoholfrei',p:8,a:0},{k:'wasser',l:'Wasser',p:5,a:0}];
+const P_STOP=40,P_KM=60,CAP=3,FINISH=1.25;
+const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const km=st=>st.reduce((s,p,i)=>i?s+hav(st[i-1],p):0,0);
+const sum=a=>a.reduce((s,x)=>s+x,0);
+function drinkPts(d){const a=[],n=[];DR.forEach(x=>{for(let i=0;i<(d[x.k]||0);i++)(x.a?a:n).push(x.p)});a.sort((p,q)=>q-p);return sum(a.slice(0,CAP))+sum(n.slice(0,CAP))}
+const basePts=r=>Math.round(r.stops.length*P_STOP+km(r.stops)*P_KM);
+function score(r,t){let p=0;const v=[];t.forEach((s,i)=>{if(s.done){p+=P_STOP+drinkPts(s.d);v.push(r.stops[i])}});p+=km(v)*P_KM;if(t.length&&t.every(s=>s.done))p*=FINISH;return Math.round(p)}
+const fmtKm=x=>x.toLocaleString('de-DE',{maximumFractionDigits:1,minimumFractionDigits:1})+' km';
+const fmtP=x=>Math.round(x).toLocaleString('de-DE')+' P';
+
+/* ---------- Beispieldaten (Demo) ---------- */
+const DEMO={routes:[
+ {id:'d1',name:'Kiez-Klassiker',city:'Berlin-Friedrichshain',author:'u1',created:1,stops:[{name:'Zum Durstigen Dackel',lat:52.5106,lng:13.4573},{name:'Tresenglück',lat:52.5091,lng:13.4598},{name:'Bar Dreiviertel',lat:52.5078,lng:13.4562},{name:'Späti-Lounge',lat:52.5063,lng:13.4521},{name:'Letzte Runde',lat:52.5047,lng:13.4489}]},
+ {id:'d2',name:'Kanal-Crawl',city:'Berlin-Kreuzberg',author:'u2',created:2,stops:[{name:'Hafenkneipe Anker',lat:52.4979,lng:13.4182},{name:'Schaumkrone',lat:52.4952,lng:13.4231},{name:'Die Brücke',lat:52.4930,lng:13.4290},{name:'Uferlos',lat:52.4951,lng:13.4352}]},
+ {id:'d3',name:'Feierabend-Sprint',city:'Berlin-Mitte',author:'u3',created:3,stops:[{name:'Büro-Ende',lat:52.5262,lng:13.4021},{name:'Hopfenhof',lat:52.5241,lng:13.4065},{name:'Kleine Pause',lat:52.5229,lng:13.4110}]}],
+ runs:[{id:'r1',uid:'u1',rid:'d1',points:612,km:1.0,stops:5,ts:1},{id:'r2',uid:'u2',rid:'d1',points:540,km:1.0,stops:5,ts:2},{id:'r3',uid:'u2',rid:'d2',points:455,km:1.3,stops:4,ts:3},{id:'r4',uid:'u3',rid:'d3',points:288,km:0.7,stops:3,ts:4},{id:'r5',uid:'u3',rid:'d2',points:301,km:0.9,stops:3,ts:5}],
+ players:{u1:{nick:'Kiezkönigin'},u2:{nick:'Tresen-Tom'},u3:{nick:'Hopfenhai'}}};
+
+const S={routes:DEMO.routes,runs:DEMO.runs.slice(),players:{...DEMO.players},names:{},me:'me',live:false,db:null,user:null,
+ tab:'routen',sel:'d1',tour:ls.get('bt-tour'),draft:ls.get('bt-draft')||{name:'',city:'',stops:[]},quit:false,msg:''};
+S.players.me={nick:ls.get('bt-nick')||''};
+const LOC=ls.get('bt-local');if(LOC){S.routes=DEMO.routes.concat(LOC.routes||[]);S.runs=DEMO.runs.concat(LOC.runs||[])}
+const saveLocal=()=>{if(!S.live)ls.set('bt-local',{routes:S.routes.filter(r=>!/^d\d$/.test(r.id)),runs:S.runs.filter(r=>!/^r\d$/.test(r.id))})};
+const byId=id=>S.routes.find(r=>r.id===id);
+const nameOf=id=>S.players[id]?.nick||S.names[id]||(id===S.me?'Du':'Spieler');
+
+/* ---------- Karte ---------- */
+const svg=$('#mapsvg'),fig=$('#map');
+function mapRoute(){if(S.tab==='neu')return{id:'draft',name:S.draft.name||'Neue Route',city:S.draft.city,stops:S.draft.stops};if(S.tab==='tour'&&S.tour)return byId(S.tour.rid);return byId(S.sel)||S.routes[0]}
+function rng(seed){let s=seed||1;return()=>(s=(s*16807)%2147483647)/2147483647}
+function hash(t){let h=7;for(const c of String(t))h=(h*31+c.charCodeAt(0))%2147483647;return h||1}
+let drawMap=function(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const r=mapRoute(),R=rng(hash(r?.id||'x'));let h='';
+ h+=`<defs><filter id="gl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter><radialGradient id="vg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#3a1a15"/><stop offset="1" stop-color="#140605"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#vg)"/>`;
+ const ang=R()*0.6-0.3;
+ for(let i=0;i<26;i++){const vert=i%2,o=R()*(vert?W:H),a=ang+(vert?Math.PI/2:0)+(R()-.5)*.25,L=Math.max(W,H)*1.6,cx=vert?o:W*R(),cy=vert?H*R():o,dx=Math.cos(a)*L,dy=Math.sin(a)*L,w=R()<.2?5:1.5;
+  h+=`<line x1="${cx-dx}" y1="${cy-dy}" x2="${cx+dx}" y2="${cy+dy}" stroke="#4a241e" stroke-width="${w}" stroke-linecap="round" opacity="${w>2?.9:.6}"/>`}
+ h+=`<path d="M-20 ${H*(.2+R()*.5)} C ${W*.3} ${H*R()}, ${W*.6} ${H*R()}, ${W+20} ${H*(.3+R()*.5)}" stroke="#1d3a44" stroke-width="22" fill="none" opacity=".55"/>`;
+ const st=r?.stops||[];
+ if(!st.length){svg.innerHTML=h+`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#c9a99a" font-size="16" font-family="Archivo">Füge rechts deine erste Bar hinzu</text>`;caption(r);return}
+ const la=st.map(s=>s.lat),lo=st.map(s=>s.lng),k=Math.cos((Math.min(...la)+Math.max(...la))/2*Math.PI/180);
+ let x0=Math.min(...lo)*k,x1=Math.max(...lo)*k,y0=Math.min(...la),y1=Math.max(...la);const m=.002;if(x1-x0<m){x0-=m;x1+=m}if(y1-y0<m){y0-=m;y1+=m}
+ const pad={l:60,r:60,t:50,b:W<600?110:120},sc=Math.min((W-pad.l-pad.r)/(x1-x0),(H-pad.t-pad.b)/(y1-y0)),ox=pad.l+((W-pad.l-pad.r)-(x1-x0)*sc)/2,oy=pad.t+((H-pad.t-pad.b)-(y1-y0)*sc)/2;
+ const pt=st.map(s=>[ox+(s.lng*k-x0)*sc,oy+(y1-s.lat)*sc]);
+ const done=S.tab==='tour'&&S.tour?S.tour.t.map(x=>x.done):st.map(()=>false);
+ const d=pt.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+ h+=`<path d="${d}" stroke="#ff3d7f" stroke-width="12" fill="none" opacity=".45" filter="url(#gl)" stroke-linejoin="round"/><path d="${d}" stroke="#ff6b9c" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${S.tab==='tour'?'':'1 0'}"/>`;
+ pt.forEach((p,i)=>{const on=done[i];h+=`<g><circle cx="${p[0]}" cy="${p[1]+3}" r="15" fill="#000" opacity=".4"/><circle cx="${p[0]}" cy="${p[1]}" r="15" fill="${on?'#ff3d7f':'#fbeedd'}" stroke="#2a0f0c" stroke-width="3"/><text x="${p[0]}" y="${p[1]+5}" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="14" fill="${on?'#fff':'#2a0f0c'}">${i+1}</text>`;
+  if(W>=520){const right=p[0]<W-170;h+=`<text x="${p[0]+(right?22:-22)}" y="${p[1]+5}" text-anchor="${right?'start':'end'}" font-family="Archivo" font-weight="600" font-size="13" fill="#fbeedd" stroke="#1b0a09" stroke-width="4" paint-order="stroke">${esc(st[i].name)}</text>`}h+='</g>'});
+ svg.innerHTML=h;caption(r)}
+function caption(r){$('#mapTitle').textContent=r?(r.name||'Neue Route'):'Noch keine Routen';const c=$('#mapChips');if(!r){c.innerHTML='';return}
+ const ch=[r.city,r.stops.length+' Bars',fmtKm(km(r.stops)),'Basis '+fmtP(r.stops.length?basePts(r):0)].filter(Boolean);
+ if(S.tab==='tour'&&S.tour)ch.push(fmtP(score(r,S.tour.t))+' bisher');
+ c.innerHTML=ch.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}
+const mapRO=new ResizeObserver(()=>{if(!GM)drawMap()});mapRO.observe(fig);
+
+/* ---------- Panels ---------- */
+const TABS=[['routen','Routen'],['tour','Laufende Tour'],['rang','Rangliste'],['neu','Route bauen']];
+function render(){
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}${k==='tour'&&S.tour?' ●':''}</button>`).join('');
+ $('#panel').innerHTML=({routen:pRouten,tour:pTour,rang:pRang,neu:pNeu})[S.tab]();
+ const m=$('#mode');m.textContent=S.live?'Live · alle Spieler':'Lokal · nur dieser Browser';m.classList.toggle('live',S.live);
+ drawMap()}
+function best(rid){const rs=S.runs.filter(x=>x.rid===rid).sort((a,b)=>b.points-a.points);return rs[0]}
+function pRouten(){
+ if(!S.routes.length)return`<p>${S.loading?'Routen werden geladen …':'Noch keine Routen. Bau die erste im Tab „Route bauen“.'}</p>`;
+ const r=byId(S.sel)||S.routes[0],b=best(r.id),st=r.stops;
+ const gm=st.length>1?`https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${st[0].lat},${st[0].lng}&destination=${st.at(-1).lat},${st.at(-1).lng}`+(st.length>2?'&waypoints='+encodeURIComponent(st.slice(1,-1).map(s=>s.lat+','+s.lng).join('|')):''):'';
+ return`<div class="list">${S.routes.map(x=>`<button class="card" data-sel="${esc(x.id)}" aria-current="${x.id===r.id}"><span class="row sp"><b>${esc(x.name)}</b><span class="mut small">${esc(fmtP(basePts(x)))} Basis</span></span><span class="mut small">${esc(x.city||'')} · ${x.stops.length} Bars · ${fmtKm(km(x.stops))} · von ${esc(nameOf(x.author))}</span></button>`).join('')}</div>
+ ${S.live?'':'<p class="mut small">Beispielrouten und -spieler zum Ausprobieren. Ohne Firebase-Anbindung bleiben neue Routen und Touren nur in diesem Browser.</p>'}
+ <h3 style="font-size:26px">${esc(r.name)}</h3>
+ <ol class="stops">${st.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s.name)}</span><span class="mut small">${i?fmtKm(hav(st[i-1],s)):'Start'}</span></li>`).join('')}</ol>
+ <p class="small">${b?`Stammgast: <b>${esc(nameOf(b.uid))}</b> mit ${fmtP(b.points)}`:'Noch niemand hat diese Route geschafft – hol dir den Stammgast-Titel.'}</p>
+ <div class="row"><button class="go" data-act="start">Tour starten</button>${gm?`<a class="btn" href="${gm}" target="_blank" rel="noopener">In Google Maps öffnen</a>`:''}</div>`}
+function pTour(){
+ if(!S.tour)return`<p>Keine Tour aktiv. Such dir unter „Routen“ eine aus und drück auf „Tour starten“.</p>`;
+ const r=byId(S.tour.rid);if(!r)return`<p>Diese Route gibt es nicht mehr.</p><button data-act="quit2">Tour verwerfen</button>`;
+ const t=S.tour.t,n=t.filter(x=>x.done).length;
+ return`<div class="row sp"><div><div class="mut small">${esc(r.name)} · ${n}/${t.length} Bars</div><div class="big">${fmtP(score(r,t))}</div></div>${n===t.length?'<span class="chip" style="background:var(--acc);color:#fff;border:0">×1,25 Finisher</span>':''}</div>
+ <ol class="stops" style="gap:14px">${r.stops.map((s,i)=>{const x=t[i],dp=drinkPts(x.d);return`<li style="grid-template-columns:32px minmax(0,1fr);align-items:start"><span class="num ${x.done?'on':''}">${i+1}</span><div style="display:grid;gap:8px"><div class="row sp"><b>${esc(s.name)}</b><span class="small mut">${x.done?`+${P_STOP+dp} P`:`${dp} P Drinks`}</span></div>
+ ${x.done?`<div class="row"><span class="small">${DR.filter(d=>x.d[d.k]).map(d=>x.d[d.k]+'× '+d.l).join(', ')||'Ohne Drink'}</span><button data-undo="${i}">Rückgängig</button></div>`:`<div class="drinks">${DR.map(d=>`<div class="dr"><span>${d.l} <b>${x.d[d.k]||0}</b></span><span class="row" style="gap:2px"><button aria-label="${d.l} weniger" data-dm="${i}:${d.k}">−</button><button aria-label="${d.l} mehr" data-dp="${i}:${d.k}">+</button></span></div>`).join('')}</div><button class="go" data-done="${i}">Bar abhaken</button>`}</div></li>`}).join('')}</ol>
+ <div class="row"><button class="go" data-act="finish" ${n?'':'disabled'}>Tour beenden & eintragen</button><button data-act="quit">${S.quit?'Wirklich verwerfen?':'Tour abbrechen'}</button></div><div class="err">${esc(S.msg)}</div>`}
+function pRang(){
+ const ag={};S.runs.forEach(x=>{const a=ag[x.uid]||(ag[x.uid]={uid:x.uid,p:0,n:0,km:0});a.p+=x.points;a.n++;a.km+=x.km||0});
+ const rows=Object.values(ag).sort((a,b)=>b.p-a.p);
+ const kings=S.routes.map(r=>[r,best(r.id)]).filter(x=>x[1]);
+ return`<h3 style="font-size:28px">Rangliste</h3>${rows.length?`<table class="stack"><thead><tr><th>#</th><th>Spieler</th><th class="n">Punkte</th><th class="n">Touren</th><th class="n">Strecke</th></tr></thead><tbody>${rows.map((a,i)=>`<tr class="${a.uid===S.me?'me':''}"><td class="rank">${i+1}</td><td>${esc(nameOf(a.uid))}</td><td class="n"><b>${fmtP(a.p)}</b></td><td class="n">${a.n}</td><td class="n">${fmtKm(a.km)}</td></tr>`).join('')}</tbody></table>`:'<p>Noch keine Touren eingetragen. Die erste abgeschlossene Tour setzt dich auf Platz 1.</p>'}
+ ${kings.length?`<h3 style="font-size:22px">Stammgäste je Route</h3><div class="list">${kings.map(([r,b])=>`<button class="card" data-sel="${esc(r.id)}" data-go="routen"><span class="row sp"><b>${esc(r.name)}</b><span>${fmtP(b.points)}</span></span><span class="small mut">${esc(nameOf(b.uid))}</span></button>`).join('')}</div>`:''}
+ <details class="rules"><summary>So werden Punkte berechnet</summary><p>Pro abgehakter Bar ${P_STOP} P, pro gelaufenem Kilometer zwischen den Bars ${P_KM} P. Drinks: ${DR.map(d=>d.l+' '+d.p).join(', ')} P. Pro Bar zählen höchstens ${CAP} alkoholische und ${CAP} alkoholfreie Drinks – wer mehr trinkt, bekommt dafür nichts extra. Alle Bars geschafft: Gesamtpunkte ×1,25.</p></details>`}
+function pNeu(){const D=S.draft;
+ return`<h3 style="font-size:28px">Route bauen</h3>
+ <div class="row"><input id="dn" placeholder="Name der Route" value="${esc(D.name)}" maxlength="40" style="flex:2 1 180px"><input id="dc" placeholder="Stadt / Viertel" value="${esc(D.city)}" maxlength="40" style="flex:1 1 140px"></div>
+ <ol class="stops">${D.stops.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s.name)} <span class="mut small">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</span></span><span class="row" style="gap:4px"><button aria-label="Nach oben" data-up="${i}" ${i?'':'disabled'}>↑</button><button aria-label="Entfernen" data-rm="${i}">✕</button></span></li>`).join('')}</ol>
+ <form id="addf" class="card" style="gap:10px"><b>Bar hinzufügen</b><input id="bn" placeholder="Name der Bar" maxlength="40"><input id="bc" placeholder="Koordinaten oder Google-Maps-Link"><span class="small mut">${GM?'Tipp: Einfach auf die Karte tippen, dann wird der Ort übernommen. ':''}In Google Maps lange auf den Ort tippen bzw. Rechtsklick → Koordinaten kopieren, oder den Link zur Bar einfügen.</span><button>Hinzufügen</button></form>
+ <div class="row"><button class="go" data-act="save" ${D.stops.length>1&&D.name.trim()?'':'disabled'}>Route veröffentlichen</button><span class="small mut">${D.stops.length>1?fmtKm(km(D.stops))+' · Basis '+fmtP(basePts(D)):'Mindestens 2 Bars'}</span></div><div class="err">${esc(S.msg)}</div>`}
+
+/* ---------- Aktionen ---------- */
+const saveTour=()=>ls.set('bt-tour',S.tour),saveDraft=()=>ls.set('bt-draft',S.draft);
+function parseCoord(t){const m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null}
+async function put(col,id,data){if(S.live)await S.db.collection(col).doc(id).set(data)}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;S.msg='';S.quit=false;render()}});
+$('#panel').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,T=S.tour;
+ if(D.sel){S.sel=D.sel;if(D.go)S.tab='routen';return render()}
+ if(D.dp||D.dm){const[i,k]=(D.dp||D.dm).split(':');const d=T.t[+i].d;d[k]=Math.max(0,Math.min(20,(d[k]||0)+(D.dp?1:-1)));saveTour();return render()}
+ if(D.done){T.t[+D.done].done=true;T.t[+D.done].at=Date.now();saveTour();return render()}
+ if(D.undo){T.t[+D.undo].done=false;saveTour();return render()}
+ if(D.rm){S.draft.stops.splice(+D.rm,1);saveDraft();return render()}
+ if(D.up){const s=S.draft.stops,i=+D.up;[s[i-1],s[i]]=[s[i],s[i-1]];saveDraft();return render()}
+ const a=D.act;
+ if(a==='start'){const r=byId(S.sel)||S.routes[0];if(T&&T.rid!==r.id&&!S.quit){S.tab='tour';S.msg='Du hast schon eine Tour laufen – beende oder verwirf sie zuerst.';return render()}
+  if(!T||T.rid!==r.id)S.tour={rid:r.id,start:Date.now(),t:r.stops.map(()=>({done:false,d:{}}))};saveTour();S.tab='tour';S.msg='';return render()}
+ if(a==='quit'){if(!S.quit){S.quit=true;return render()}S.tour=null;S.quit=false;saveTour();S.tab='routen';return render()}
+ if(a==='quit2'){S.tour=null;saveTour();return render()}
+ if(a==='finish'){const r=byId(T.rid),v=r.stops.filter((s,i)=>T.t[i].done);
+  const run={uid:S.me,rid:r.id,points:score(r,T.t),km:+km(v).toFixed(2),stops:v.length,drinks:sum(T.t.map(x=>sum(Object.values(x.d)))),ts:Date.now()},id=uid();
+  b.disabled=true;try{await put('runs',id,run);if(!S.live){S.runs.push({id,...run});saveLocal()}S.tour=null;saveTour();S.tab='rang';S.msg='';render()}catch(err){S.msg='Speichern hat nicht geklappt – bitte nochmal versuchen.';render()}return}
+ if(a==='save'){const D2=S.draft,id=uid(),r={name:D2.name.trim(),city:D2.city.trim(),stops:D2.stops,author:S.me,created:Date.now()};
+  b.disabled=true;try{await put('routes',id,r);if(!S.live){S.routes=S.routes.concat({id,...r});saveLocal()}S.sel=id;S.draft={name:'',city:'',stops:[]};saveDraft();S.tab='routen';S.msg='';render()}catch(err){S.msg='Speichern hat nicht geklappt – bitte nochmal versuchen.';render()}}
+});
+$('#panel').addEventListener('input',e=>{if(e.target.id==='dn'||e.target.id==='dc'){S.draft[e.target.id==='dn'?'name':'city']=e.target.value;saveDraft();const sv=$('[data-act=save]');if(sv)sv.disabled=!(S.draft.stops.length>1&&S.draft.name.trim());drawMap()}});
+$('#panel').addEventListener('submit',e=>{e.preventDefault();const n=$('#bn').value.trim(),c=parseCoord($('#bc').value);
+ if(!n||!c){S.msg=!n?'Gib der Bar einen Namen.':'Koordinaten nicht erkannt – Format z. B. 52.5106, 13.4573';return render()}
+ S.draft.stops.push({name:n.slice(0,40),...c});S.msg='';saveDraft();render();$('#bn')?.focus()});
+const nick=$('#nick');nick.value=S.players[S.me]?.nick||'';
+nick.addEventListener('change',async()=>{const v=nick.value.trim().slice(0,24);S.players[S.me]={nick:v};ls.set('bt-nick',v);try{await put('players',S.me,{nick:v})}catch(e){}render()});
+
+render();
+
+/* ---------- Google Maps ---------- */
+const DARK=[{elementType:'geometry',stylers:[{color:'#22100d'}]},{elementType:'labels.text.fill',stylers:[{color:'#c9a99a'}]},{elementType:'labels.text.stroke',stylers:[{color:'#1b0a09'}]},{featureType:'road',elementType:'geometry',stylers:[{color:'#4a241e'}]},{featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#5a2c24'}]},{featureType:'road.highway',elementType:'geometry',stylers:[{color:'#6b3329'}]},{featureType:'water',elementType:'geometry',stylers:[{color:'#1d3a44'}]},{featureType:'poi',stylers:[{visibility:'off'}]},{featureType:'poi.business',elementType:'labels',stylers:[{visibility:'simplified'}]},{featureType:'transit',stylers:[{visibility:'off'}]}];
+function gDraw(){const r=mapRoute();caption(r);const st=r?.stops||[];const done=S.tab==='tour'&&S.tour?S.tour.t.map(x=>x.done):st.map(()=>false);
+ gObjs.forEach(o=>o.setMap(null));gObjs=[];
+ if(st.length>1)gObjs.push(new google.maps.Polyline({map:GM,path:st,strokeColor:'#ff3d7f',strokeOpacity:.95,strokeWeight:5}));
+ st.forEach((s,i)=>gObjs.push(new google.maps.Marker({map:GM,position:s,title:s.name,label:{text:String(i+1),color:done[i]?'#fff':'#2a0f0c',fontWeight:'800',fontSize:'13px'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:14,fillColor:done[i]?'#ff3d7f':'#fbeedd',fillOpacity:1,strokeColor:'#2a0f0c',strokeWeight:3}})));
+ const k=(r?.id||'')+':'+st.length;if(k!==gKey){gKey=k;if(st.length>1){const b=new google.maps.LatLngBounds();st.forEach(s=>b.extend(s));GM.fitBounds(b,{top:60,bottom:130,left:40,right:40})}else if(st.length){GM.setCenter(st[0]);GM.setZoom(16)}}}
+window.initBartracksMap=()=>{svg.style.display='none';const el=document.createElement('div');el.style.cssText='position:absolute;inset:0';fig.prepend(el);
+ GM=new google.maps.Map(el,{center:{lat:52.51,lng:13.45},zoom:14,styles:DARK,disableDefaultUI:true,zoomControl:true,clickableIcons:false,gestureHandling:'greedy'});
+ GM.addListener('click',e=>{if(S.tab!=='neu')return;const bc=$('#bc');if(!bc)return;bc.value=e.latLng.lat().toFixed(6)+', '+e.latLng.lng().toFixed(6);$('#bn').focus()});
+ drawMap=gDraw;gDraw()};
+if(CFG.maps){const sc=document.createElement('script');sc.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(CFG.maps)+'&callback=initBartracksMap&v=weekly';sc.async=true;document.head.appendChild(sc)}
+
+/* ---------- Gemeinsame Daten (Firebase) ---------- */
+function load(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+(async()=>{if(!CFG.firebase)return;try{
+ await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+ firebase.initializeApp(CFG.firebase);const db=firebase.firestore();
+ let me=ls.get('bt-id');if(!me){me='p'+uid();ls.set('bt-id',me)}
+ const ln=ls.get('bt-nick')||'';Object.assign(S,{db,me,live:true,routes:[],runs:[],players:{},loading:true});if(ln)S.players[me]={nick:ln};
+ if(S.tour&&/^d\d$/.test(S.tour.rid)){S.tour=null;saveTour()}
+ const tm=setTimeout(()=>{S.loading=false;render()},10000);
+ db.collection('routes').onSnapshot(q=>{clearTimeout(tm);S.loading=false;S.routes=q.docs.map(d=>({id:d.id,...d.data()})).filter(r=>Array.isArray(r.stops)).sort((a,b)=>(a.created||0)-(b.created||0));if(!byId(S.sel))S.sel=S.routes[0]?.id;render()},()=>{S.loading=false;render()});
+ db.collection('runs').onSnapshot(q=>{S.runs=q.docs.map(d=>({id:d.id,...d.data()}));render()});
+ db.collection('players').onSnapshot(q=>{const p={};q.docs.forEach(d=>p[d.id]=d.data());if(!p[me]&&ln){p[me]={nick:ln};put('players',me,{nick:ln}).catch(()=>{})}S.players=p;nick.value=p[me]?.nick||'';render()});
+ render()}catch(e){console.error('Firebase',e)}})();
+}
+</script>
+</body>
+</html>
