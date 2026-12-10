@@ -1,0 +1,12 @@
+{
+  "appId": "de.bartracks.app",
+  "appName": "Bartracks",
+  "webDir": "www",
+  "server": {
+    "url": "https://ghostshooterlol.github.io/bartracks/",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#ffffff"
+  }
+}
