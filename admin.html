@@ -114,7 +114,7 @@ const auth = firebase.auth(), db = firebase.firestore();
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = 864e5;
-const D = { errors: [], runs: [], routes: [], players: {}, activity: {}, feedback: [] };
+const D = { errors: [], runs: [], routes: [], players: {}, activity: {}, feedback: [], reports: [], repErr: '' };
 let TAB = 'uebersicht', unsub = [], got = {}, FILTER = { done: false, q: '' };
 
 /* ---------- Hilfen ---------- */
@@ -158,6 +158,8 @@ function start() {
   L('routes', db.collection('routes'), (s) => { D.routes = s.docs.map((d) => ({ id: d.id, ...d.data() })); });
   L('runs', db.collection('runs').orderBy('ts', 'desc').limit(1000), (s) => { D.runs = s.docs.map((d) => ({ id: d.id, ...d.data() })); });
   L('feedback', db.collection('feedback').orderBy('ts', 'desc').limit(200), (s) => { D.feedback = s.docs.map((d) => ({ id: d.id, ...d.data() })); });
+  // Meldungen von Spielern (eigener Fehlerweg: ohne passende Regel bleibt der Rest der Seite nutzbar)
+  unsub.push(db.collection('reports').orderBy('ts', 'desc').limit(500).onSnapshot((s) => { D.reports = s.docs.map((d) => ({ id: d.id, ...d.data() })); D.repErr = ''; draw(); }, (e) => { D.repErr = e.code || e.message; draw(); }));
 }
 
 /* ---------- Auswertung ---------- */
@@ -205,18 +207,20 @@ function hbars(map, top = 6) {
 }
 
 /* ---------- Ansichten ---------- */
-const TABS = [['uebersicht', 'Übersicht'], ['fehler', 'Fehler'], ['nutzer', 'Nutzer'], ['routen', 'Routen'], ['touren', 'Touren'], ['feedback', 'Feedback'], ['links', 'Links']];
+const TABS = [['uebersicht', 'Übersicht'], ['meldungen', 'Meldungen'], ['fehler', 'Fehler'], ['nutzer', 'Nutzer'], ['routen', 'Routen'], ['touren', 'Touren'], ['feedback', 'Feedback'], ['links', 'Links']];
 function draw() {
   const st = stats();
-  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === TAB}" data-tab="${k}">${l}${k === 'fehler' && st.errOpen ? `<span class="badge">${st.errOpen}</span>` : ''}</button>`).join('');
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === TAB}" data-tab="${k}">${l}${k === 'fehler' && st.errOpen ? `<span class="badge">${st.errOpen}</span>` : ''}${k === 'meldungen' && D.reports.length ? `<span class="badge">${D.reports.length}</span>` : ''}</button>`).join('');
   const a = $('#main'), keep = document.activeElement && document.activeElement.id === 'q' ? [document.activeElement.selectionStart] : null;
-  a.innerHTML = { uebersicht: vOver, fehler: vErr, nutzer: vUsers, routen: vRoutes, touren: vRuns, feedback: vFb, links: vLinks }[TAB](st);
+  a.innerHTML = { uebersicht: vOver, meldungen: vRep, fehler: vErr, nutzer: vUsers, routen: vRoutes, touren: vRuns, feedback: vFb, links: vLinks }[TAB](st);
   if (keep) { const q = $('#q'); if (q) { q.focus(); q.setSelectionRange(keep[0], keep[0]); } }
 }
 function vOver(st) {
   const warn = [];
   if (st.err1h) warn.push(`<div class="alert bad"><b>${st.err1h} neue Fehlermeldung${st.err1h > 1 ? 'en' : ''} in der letzten Stunde.</b> Schau im Reiter „Fehler“ nach.</div>`);
   if (st.mapErr) warn.push(`<div class="alert warn"><b>Kartenproblem gemeldet</b> (${st.mapErr}× in 3 Tagen). Prüfe den Karten-Schlüssel und das Guthaben bei Google.</div>`);
+  const oldRep = D.reports.filter((r) => r.ts < Date.now() - 20 * 3600e3).length;
+  if (D.reports.length) warn.unshift(`<div class="alert ${oldRep ? 'bad' : 'warn'}"><b>${D.reports.length} offene Meldung${D.reports.length > 1 ? 'en' : ''} von Spielern${oldRep ? ` – ${oldRep} davon fast 24 Stunden alt` : ''}.</b> Apple und Google erwarten, dass du innerhalb von 24 Stunden reagierst. Reiter „Meldungen“.</div>`);
   if (!warn.length) warn.push('<div class="alert ok">Alles ruhig: keine neuen Fehler in der letzten Stunde.</div>');
   const vers = {}, langs = {}, oss = {};
   Object.values(D.activity).forEach((x) => { vers[x.ver || '?'] = (vers[x.ver || '?'] || 0) + 1; langs[x.lang || '?'] = (langs[x.lang || '?'] || 0) + 1; oss[x.os || '?'] = (oss[x.os || '?'] || 0) + 1; });
@@ -244,6 +248,19 @@ function vOver(st) {
     <div class="card"><h2>Punkte-Spitze</h2>${hbars(Object.fromEntries(topT), 5)}</div>
     <div class="card"><h2>Beliebteste Routen</h2>${hbars(topR, 5)}</div>
   </div>`;
+}
+const REASON = { offensive: 'Beleidigend/anstößig', spam: 'Spam/Werbung', wrong: 'Falsch/gefährlich', other: 'Anderes' };
+function vRep() {
+  if (D.repErr) return `<div class="alert warn"><b>Meldungen noch nicht lesbar</b> (${esc(D.repErr)}). Die Datenbank-Regel für „reports“ fehlt noch – in Firebase → Firestore → Regeln ergänzen.</div>`;
+  const rows = D.reports.map((r) => {
+    const rt = r.kind === 'route' ? D.routes.find((x) => x.id === r.target) : null;
+    const gone = r.kind === 'route' ? !rt : !D.players[r.target];
+    return `<tr><td class="small" title="${esc(fmtDT(r.ts))}">vor ${esc(ago(r.ts))}</td><td>${r.kind === 'route' ? 'Route' : 'Spielername'}</td><td><b>${esc(r.label || '')}</b>${gone ? ' <span class="mut small">(schon entfernt)</span>' : ''}<div class="mut small">von ${esc(nick(r.tuid))}</div></td>
+      <td>${esc(REASON[r.reason] || r.reason || '')}${r.note ? `<div class="small">${esc(r.note)}</div>` : ''}</td><td class="small">${esc(nick(r.uid))}</td>
+      <td class="n">${gone ? '' : `<button class="del" data-rmc="${esc(r.id)}">${r.kind === 'route' ? 'Route löschen' : 'Name löschen'}</button>`} <button data-repok="${esc(r.id)}">Erledigt</button></td></tr>`;
+  }).join('');
+  return `<div class="card scroll">${rows ? `<table><thead><tr><th>Wann</th><th>Was</th><th>Inhalt</th><th>Grund</th><th>Gemeldet von</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="mut" style="margin:6px">Keine offenen Meldungen. 🎉</p>'}</div>
+  <p class="mut small">Bitte jede Meldung innerhalb von 24 Stunden bearbeiten: unpassenden Inhalt löschen oder, wenn alles in Ordnung ist, „Erledigt“ drücken (die Meldung verschwindet). Wer wiederholt gegen die Regeln verstößt: in Firebase → Authentication das Konto deaktivieren (Reiter „Links“).</p>`;
 }
 function vErr() {
   const gs = groups().filter((g) => FILTER.done ? true : g.open > 0);
@@ -311,6 +328,13 @@ document.addEventListener('click', async (e) => {
     else if (b.dataset.delr) { if (confirm('Diese Route endgültig löschen? Bereits eingetragene Touren bleiben bestehen.')) await db.collection('routes').doc(b.dataset.delr).delete(); }
     else if (b.dataset.delt) { if (confirm('Diese Tour endgültig löschen?')) await db.collection('runs').doc(b.dataset.delt).delete(); }
     else if (b.dataset.delf) { if (confirm('Diese Rückmeldung löschen?')) await db.collection('feedback').doc(b.dataset.delf).delete(); }
+    else if (b.dataset.repok) { await db.collection('reports').doc(b.dataset.repok).delete(); }
+    else if (b.dataset.rmc) {
+      const r = D.reports.find((x) => x.id === b.dataset.rmc); if (!r) return;
+      if (!confirm(r.kind === 'route' ? `Route „${r.label}“ endgültig löschen?` : `Spielernamen „${r.label}“ entfernen?`)) return;
+      await db.collection(r.kind === 'route' ? 'routes' : 'players').doc(r.target).delete();
+      await db.collection('reports').doc(r.id).delete();
+    }
     else if (b.dataset.delp) { if (confirm('Den Spielernamen entfernen?')) await db.collection('players').doc(b.dataset.delp).delete(); }
   } catch (ex) { alert('Hat nicht geklappt: ' + (ex.code || ex.message)); }
 });
